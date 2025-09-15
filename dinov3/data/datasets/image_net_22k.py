@@ -107,7 +107,7 @@ class ImageNet22k(ExtendedVisionDataset):
         target_transform: Optional[Callable] = None,
         mmap_cache_size: int = _DEFAULT_MMAP_CACHE_SIZE,
     ) -> None:
-        super().__init__(root, transforms, transform, target_transform)
+        super().__init__(root=root, transforms=transforms, transform=transform, target_transform=target_transform)
         self._extra_root = extra
 
         entries_path = self._get_entries_path(root)

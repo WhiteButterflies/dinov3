@@ -1,0 +1,2 @@
+ /data2/lqh/workspace_pycharm/dinov3/dinov3/train/train.py --config-file dinov3/configs/train/vitl_im1k_lin834.yaml --output-dir ./output train.dataset_path=ImageNet:root=/data2/datasets/ILSVRC2012:split=TRAIN:extra=/data2/datasets/ILSVRC2012_extra
+ 训练脚本

@@ -25,6 +25,7 @@ def load_custom_callable(module_path: str | Path, callable_name: str):
     module_name, _ = os.path.splitext(module_filename)
 
     with _load_modules_from_dir(module_dir):
+        print(module_full_path)
         module = importlib.import_module(module_name)
         if inspect.getfile(module) != module_full_path:
             importlib.reload(module)

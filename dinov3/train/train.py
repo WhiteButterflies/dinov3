@@ -581,6 +581,15 @@ def do_train(cfg, model, resume=False):
 
 
 def main(argv=None):
+    '''added by liu for debug'''
+    # import sys
+    #
+    # # 在这里添加以下两行代码
+    print(f"--- Script PATH check ---")
+    print(f"Script's current PATH: {os.environ.get('PATH')}")
+    print(f"--- End Script PATH check ---")
+    '''ended'''
+
     if argv is None:
         args = get_args_parser().parse_args()
     else:
