@@ -467,12 +467,12 @@ def do_train(cfg, model, resume=False):
         if (iteration + 1) % 150 == 0:
             logger.info("Garbage collection")
             gc.collect()
-
+        #在 某个epoch后设置Gram损失。或者手动设置是否开启
         if cfg.gram.use_loss and model.gram_it_load_ema_teacher == it:
             logger.info(f"Loading EMA teacher into Gram teacher before iteration {it}")
             model.gram_load_ema_teacher()
 
-        # Learning rates and other schedules
+        # Learning rates and other schedules 根据epoch设置余弦学习率
         lr = lr_schedule[it]
         wd = wd_schedule[it]
         mom = momentum_schedule[it]
@@ -481,7 +481,7 @@ def do_train(cfg, model, resume=False):
         apply_optim_scheduler(optimizer, lr, wd, last_layer_lr)
 
         # Forward backward
-        optimizer.zero_grad(set_to_none=True)
+        optimizer.zero_grad(set_to_none=True) #完成推理和反向梯度计算
         total_loss, metrics_dict = model.forward_backward(data, teacher_temp=teacher_temp, iteration=it)
 
         # Gradient clipping

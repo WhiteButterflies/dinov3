@@ -246,16 +246,16 @@ class DinoVisionTransformer(nn.Module):
                     x_norm_cls_reg = self.norm(x[:, : self.n_storage_tokens + 1])
                 x_norm_patch = self.norm(x[:, self.n_storage_tokens + 1 :])
             else:
-                x_norm = self.norm(x)
-                x_norm_cls_reg = x_norm[:, : self.n_storage_tokens + 1]
-                x_norm_patch = x_norm[:, self.n_storage_tokens + 1 :]
+                x_norm = self.norm(x)#layernorm，即单个样本的所有表征归一化
+                x_norm_cls_reg = x_norm[:, : self.n_storage_tokens + 1]#只取了第一个cls token
+                x_norm_patch = x_norm[:, self.n_storage_tokens + 1 :]#剩下的是图像的patch组成的token
             output.append(
                 {
-                    "x_norm_clstoken": x_norm_cls_reg[:, 0],
-                    "x_storage_tokens": x_norm_cls_reg[:, 1:],
-                    "x_norm_patchtokens": x_norm_patch,
-                    "x_prenorm": x,
-                    "masks": masks,
+                    "x_norm_clstoken": x_norm_cls_reg[:, 0],#经过layernorm的cls token
+                    "x_storage_tokens": x_norm_cls_reg[:, 1:],#
+                    "x_norm_patchtokens": x_norm_patch,#经过layernorm的剩下的图像patch token
+                    "x_prenorm": x,#未经过layer norm的输出
+                    "masks": masks,#掩码
                 }
             )
         return output

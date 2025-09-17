@@ -377,7 +377,7 @@ class SSLMetaArch(nn.Module):
             gram_teacher_crops = None
 
         # Teacher output (will trigger an all-gather to unshard)
-        teacher_global = self.get_teacher_output(
+        teacher_global = self.get_teacher_output(#相较于dino v1，中心化方式有所区别
             global_crops.unflatten(0, (n_global_crops, B)),
             teacher_temp=teacher_temp,
             n_masked_patches_tensor=n_masked_patches_tensor,
@@ -386,7 +386,7 @@ class SSLMetaArch(nn.Module):
         )
 
         # Student output (will trigger an all-gather to unshard)
-        student_global, student_local = self.get_student_output(
+        student_global, student_local = self.get_student_output(#学生网络只少了中心化处理
             global_crops=global_crops.unflatten(0, (n_global_crops, B)),
             local_crops=local_crops.unflatten(0, (n_local_crops, B)),
             upperbound=data["upperbound"],
@@ -435,25 +435,25 @@ class SSLMetaArch(nn.Module):
     ):
         n_crops, B, rgb, H, W = images.shape
         images = images.flatten(0, 1)
-
-        backbone_out = self.teacher.backbone(images, is_training=True)
+        #输出最后一层。x==x_prenorm-->layernorm-->[:,:1]-->x_norm_clstoken ; x_prenorm-->layernorm-->[:,1:]-->x_norm_patchtokens
+        backbone_out = self.teacher.backbone(images, is_training=True)#
         cls = backbone_out["x_norm_clstoken"]  # [n_crops * B, D]
         reg = backbone_out["x_storage_tokens"]  # [n_crops * B, R, D]
         ibot_patch = backbone_out["x_norm_patchtokens"]  # [n_crops * B, P, D]
 
         # IBOT head only on patches that are masked for the student
-        buffer = torch.index_select(ibot_patch.flatten(0, 1), dim=0, index=mask_indices_list)
-        masked_patch_after_head = self.teacher.ibot_head(buffer)
+        buffer = torch.index_select(ibot_patch.flatten(0, 1), dim=0, index=mask_indices_list)#在给定index的情况下选择token组合在一起
+        masked_patch_after_head = self.teacher.ibot_head(buffer)#将经过index挑选的patch的backbone特征维度进行升维
 
         # DINO head on CLS tokens
-        cls_after_head = self.teacher.dino_head(cls)  # [n_crops * B, K]
+        cls_after_head = self.teacher.dino_head(cls)  # [n_crops * B, K]#将backbone提取的cls token进行升维
 
         # Center with sinkhorn-knopp
-        cls_centered = self.dino_loss.sinkhorn_knopp_teacher(
+        cls_centered = self.dino_loss.sinkhorn_knopp_teacher(#发现这里的中心化是接近一个均匀分布，但不是均匀分布，利用了最优传输迭代求解方法的某种目标
             cls_after_head, teacher_temp=teacher_temp
         )  # [n_crops * B, K]
         cls_centered = cls_centered.unflatten(0, (n_crops, B))  # [n_crops, B, K]
-        masked_patch_centered = self.ibot_patch_loss.sinkhorn_knopp_teacher(
+        masked_patch_centered = self.ibot_patch_loss.sinkhorn_knopp_teacher(#特征中心化方法
             masked_patch_after_head,
             teacher_temp=teacher_temp,
             n_masked_patches_tensor=n_masked_patches_tensor,
@@ -603,7 +603,7 @@ class SSLMetaArch(nn.Module):
         koleo_scale = n_global_crops
 
         # DINO local loss: compare post-head CLS tokens: student(local crops) vs. teacher(global crops)
-        dino_local_crops_loss = self.dino_loss(
+        dino_local_crops_loss = self.dino_loss(#cls token only loss.
             student_logits=student_local["cls_after_head"],
             teacher_probs=teacher_global["cls_centered"],
         )
